@@ -441,6 +441,13 @@ namespace VAL {
     void set_types(pddl_type* t) {
       // for (typed_symbol_list::iterator i= begin(); i!=end(); ++i)
       for (iterator i = _Base::begin(); i != _Base::end(); ++i) {
+        // Skip self-referential cycles (e.g. "object - object" in :types)
+        if (static_cast< void* >(t) == static_cast< void* >(*i)) {
+          log_error(E_WARNING,
+                    "Self-referential type declaration: type '" +
+                        (*i)->getName() + "' declared as subtype of itself");
+          continue;
+        }
         if ((*i)->type) {
           (*i)->either_types = new typed_symbol_list< pddl_type >;
           (*i)->either_types->push_back((*i)->type);
