@@ -469,10 +469,25 @@ namespace VAL {
       if (i == _Base::end()) {
         return;
       };
-      (*i)->either_types = tl;
-      ++i;
       for (; i != _Base::end(); ++i) {
-        (*i)->either_types = new typed_symbol_list< pddl_type >(*tl);
+        // Skip self-referential cycles (type appearing in its own either list)
+        bool selfRef = false;
+        for (typed_symbol_list< pddl_type >::iterator j = tl->begin(); j != tl->end(); ++j) {
+          if (static_cast< void* >(*i) == static_cast< void* >(*j)) {
+            log_error(E_WARNING,
+                      "Self-referential type declaration: type '" +
+                          (*i)->getName() +
+                          "' declared as subtype of itself via 'either'");
+            selfRef = true;
+            break;
+          }
+        }
+        if (selfRef) continue;
+        if (i == _Base::begin()) {
+          (*i)->either_types = tl;
+        } else {
+          (*i)->either_types = new typed_symbol_list< pddl_type >(*tl);
+        }
       }
     };
 
